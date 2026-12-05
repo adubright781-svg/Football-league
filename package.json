@@ -1,0 +1,14 @@
+{
+  "name": "efootball-league-hub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "eFootball League Hub with email verification and sign-in alerts via Resend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js && node test-engine.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

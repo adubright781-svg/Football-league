@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>eFootball League Hub</title>
+<style>
+:root{--bg:#0b1411;--card:#13211b;--card2:#192b23;--line:#25392f;--txt:#eaf4ee;--mut:#8fa89a;--acc:#2fd26f;--acc2:#ffd23f;--red:#ff5a5f;--r:16px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.4}
+body{min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+.shell{max-width:720px;margin:0 auto;padding:0 12px calc(86px + env(safe-area-inset-bottom))}
+header.top{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 85%,transparent);padding:calc(10px + env(safe-area-inset-top)) 0 10px;display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--acc);color:#04210f;display:grid;place-items:center;font-weight:900}
+header h1{font-size:17px;flex:1;letter-spacing:.2px}
+.chip{font-size:12px;padding:4px 10px;border-radius:99px;background:var(--card2);border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.chip.on{color:var(--acc);border-color:#1f6b42}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--mut);margin-bottom:10px;font-weight:700}
+.btn{background:var(--acc);color:#04210f;border:0;border-radius:12px;padding:11px 16px;font-weight:700;cursor:pointer}
+.btn.sec{background:var(--card2);color:var(--txt);border:1px solid var(--line)}
+.btn.red{background:var(--red);color:#fff}
+.btn.sm{padding:7px 12px;font-size:13px;border-radius:10px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+input,select,textarea{width:100%;background:#0e1a15;border:1px solid var(--line);border-radius:12px;padding:11px 12px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--acc)}
+textarea{min-height:90px;resize:vertical}
+label.l{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
+.mut{color:var(--mut);font-size:13px}
+.err{color:var(--red);font-size:13px;margin-top:8px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#0d1a14ee;backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center}
+nav.tabs .in{display:flex;width:100%;max-width:720px;gap:4px}
+nav.tabs button{flex:1;background:none;border:0;border-radius:12px;padding:8px 2px;color:var(--mut);font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button span.i{font-size:19px}
+nav.tabs button.a{color:var(--acc);background:var(--card2)}
+.pills{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px}
+.pill{flex:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13px;cursor:pointer;color:var(--txt)}
+.pill.a{border-color:var(--acc);background:var(--card2)}
+.pill small{display:block;color:var(--mut);font-size:11px}
+.board{background:linear-gradient(160deg,#16301f,#0f1c16);border:1px solid #1f5a39;border-radius:20px;padding:18px 12px;text-align:center;margin-bottom:12px}
+.board .teams{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px}
+.board .tn{font-weight:700;font-size:16px;word-break:break-word}
+.board .sc{font-size:46px;font-weight:900;letter-spacing:2px;font-variant-numeric:tabular-nums}
+.board .clock{margin-top:6px;font-size:22px;font-weight:800;color:var(--acc2);font-variant-numeric:tabular-nums}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--red);letter-spacing:1px}
+.live:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red);animation:p 1.1s infinite}
+@keyframes p{50%{opacity:.2;transform:scale(.7)}}
+.ev{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.ev:last-child{border:0}
+.ev b{color:var(--acc2);min-width:38px;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th{font-size:11px;color:var(--mut);text-align:center;padding:6px 3px;font-weight:600}
+td{text-align:center;padding:9px 3px;border-top:1px solid var(--line)}
+td.n,th.n{text-align:left;padding-left:4px}
+td.pts{font-weight:800;color:var(--acc)}
+tr.top1 td.n{color:var(--acc2);font-weight:700}
+.fx{display:flex;align-items:center;gap:8px;padding:11px 0;border-top:1px solid var(--line);cursor:pointer}
+.fx:first-of-type{border:0}
+.fx .t{flex:1;text-align:center}
+.fx .s{font-weight:800;min-width:54px;text-align:center}
+.badge{font-size:10px;padding:2px 7px;border-radius:99px;background:var(--card2);color:var(--mut);font-weight:700}
+.badge.l{background:#3a1519;color:var(--red)}
+.badge.d{background:#123222;color:var(--acc)}
+#chatlog{height:calc(100vh - 290px);min-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:2px}
+.msg{max-width:84%;background:var(--card2);padding:8px 12px;border-radius:14px 14px 14px 4px;align-self:flex-start;word-break:break-word}
+.msg.me{align-self:flex-end;background:#17502f;border-radius:14px 14px 4px 14px}
+.msg .u{font-size:11px;color:var(--acc);font-weight:700;margin-bottom:2px}
+.msg .tm{font-size:10px;color:var(--mut);text-align:right}
+.msg.bot .u{color:var(--acc2)}
+#toasts{position:fixed;left:0;right:0;top:calc(8px + env(safe-area-inset-top));z-index:50;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.toast{background:#0f2a1b;border:1px solid var(--acc);color:var(--txt);padding:12px 18px;border-radius:14px;font-weight:700;box-shadow:0 8px 30px #000a;animation:in .3s;max-width:92vw}
+@keyframes in{from{transform:translateY(-20px);opacity:0}}
+.auth{max-width:420px;margin:0 auto;padding:calc(30px + env(safe-area-inset-top)) 16px 30px}
+.auth .hero{text-align:center;margin-bottom:20px}
+.auth .hero .logo{width:60px;height:60px;font-size:28px;margin:0 auto 12px;border-radius:18px}
+.seg{display:flex;background:var(--card2);border-radius:12px;padding:4px;margin-bottom:6px}
+.seg button{flex:1;background:none;border:0;padding:9px;border-radius:9px;color:var(--mut);font-weight:700;cursor:pointer}
+.seg button.a{background:var(--acc);color:#04210f}
+a{color:var(--acc)}
+.stat{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
+.stat:first-of-type{border:0}
+.note{background:#2a2410;border:1px solid #5a4b12;color:#f3dd8b;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+
+tr.z-ucl td:first-child{box-shadow:inset 3px 0 var(--acc)}
+tr.z-copa td:first-child{box-shadow:inset 3px 0 var(--acc2)}
+tr.z-rel td:first-child{box-shadow:inset 3px 0 var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.lg{font-size:11px;padding:3px 8px;border-radius:99px;background:var(--card2);color:var(--mut)}
+.lg.ucl{color:var(--acc)}.lg.copa{color:var(--acc2)}.lg.rel{color:var(--red)}.lg.up{color:var(--acc)}
+.fx{flex-wrap:wrap}
+.fx .ko{flex-basis:100%;text-align:center;font-size:12px;color:var(--mut)}
+</style>
+</head>
+<body>
+<div id="toasts"></div>
+<div id="app"></div>
+<script>
+"use strict";
+/* ---------- helpers ---------- */
+const KEY = "efl.hub.v2";
+const SERVER_MODE = true;
+const uid = () => Math.random().toString(36).slice(2, 9);
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in (attrs || {})) {
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "value") e.value = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  kids.flat(9).forEach(x => { if (x == null || x === false) return; e.append(x.nodeType ? x : document.createTextNode(String(x))); });
+  return e;
+}
+const fmtT = t => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+async function sha(s) {
+  try {
+    const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+  } catch (e) { return btoa(unescape(encodeURIComponent(s))); }
+}
+
+/* ---------- state ---------- */
+/*ENGINE-START*/
+const LEAGUE_SIZE = 15, UCL_SPOTS = 5, COPA_SPOTS = 5, RELEGATED = 3;
+function newMatch(home, away, comp, season) { return { id: uid(), home, away, comp: comp || "FR", season: season || 1, ko: 0, hs: 0, as: 0, status: "upcoming", min: 0, real: 0, clock: null, events: [], stream: "" }; }
+function members(s, d) { return s.players.filter(p => s.div[p] === d); }
+function divs(s) { return [...new Set(s.players.map(p => s.div[p]).filter(Boolean))].sort((a, b) => a - b); }
+function assignDiv(s, name) { for (let d = 1; ; d++) if (members(s, d).length < LEAGUE_SIZE) { s.div[name] = d; return d; } }
+function pairUp(s, list, comp) {
+  for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+    const a = list[i], b = list[j];
+    if (!s.matches.some(m => m.comp === comp && (m.season || 1) === s.season && ((m.home === a && m.away === b) || (m.home === b && m.away === a)))) s.matches.push(newMatch(a, b, comp, s.season));
+  }
+}
+function roundRobin(s) { divs(s).forEach(d => pairUp(s, members(s, d), "L" + d)); scheduleMatches(s, Date.now() + 30 * 60000); }
+function addPlayerLocal(s, name) {
+  if (s.players.some(p => p.toLowerCase() === name.toLowerCase())) return false;
+  assignDiv(s, name); s.players.push(name); roundRobin(s); return true;
+}
+function normalize(s) {
+  s.div = s.div || {}; s.bets = s.bets || []; s.stream = s.stream || ""; s.season = s.season || 1; s.cups = s.cups || {}; s.history = s.history || []; s.admin = s.admin || "";
+  s.matches.forEach(m => { m.comp = m.comp || "FR"; m.season = m.season || 1; });
+  s.players.forEach(p => { if (!s.div[p]) assignDiv(s, p); });
+}
+const isLeague = c => /^L\d+$/.test(c);
+function compLabel(c) { return c === "UCL" ? "Champions League" : c === "COPA" ? "Copa League" : isLeague(c) ? "League " + c.slice(1) : "Friendly"; }
+function isAdmin() { return !!(S.me && S.admin && S.me === S.admin); }
+/* how many places swap between division d and the one below it at season end */
+function relegation(s, d) {
+  if (!divs(s).includes(d + 1)) return 0;
+  return Math.max(0, Math.min(RELEGATED, members(s, d).length - UCL_SPOTS - COPA_SPOTS, members(s, d + 1).length));
+}
+function tableFor(comp) {
+  const names = isLeague(comp) ? members(S, +comp.slice(1)) : ((S.cups && S.cups[comp]) || []);
+  const t = {};
+  names.forEach(p => t[p] = { p, P: 0, W: 0, D: 0, L: 0, GF: 0, GA: 0, Pts: 0 });
+  S.matches.filter(m => m.status === "done" && m.comp === comp && (m.season || 1) === S.season).forEach(m => {
+    const a = t[m.home], b = t[m.away]; if (!a || !b) return;
+    a.P++; b.P++; a.GF += m.hs; a.GA += m.as; b.GF += m.as; b.GA += m.hs;
+    if (m.hs > m.as) { a.W++; b.L++; a.Pts += 3; } else if (m.hs < m.as) { b.W++; a.L++; b.Pts += 3; } else { a.D++; b.D++; a.Pts++; b.Pts++; }
+  });
+  return Object.values(t).sort((x, y) => y.Pts - x.Pts || (y.GF - y.GA) - (x.GF - x.GA) || y.GF - x.GF || x.p.localeCompare(y.p));
+}
+function startCups() {
+  const ucl = [], copa = [];
+  divs(S).forEach(d => { const r = tableFor("L" + d); r.slice(0, UCL_SPOTS).forEach(x => ucl.push(x.p)); r.slice(UCL_SPOTS, UCL_SPOTS + COPA_SPOTS).forEach(x => copa.push(x.p)); });
+  S.cups = { UCL: ucl, COPA: copa };
+  pairUp(S, ucl, "UCL"); pairUp(S, copa, "COPA"); scheduleMatches(S, Date.now() + 30 * 60000);
+  notify("🏆 Champions League starts with " + ucl.length + " players and the Copa League with " + copa.length + ".");
+  commit();
+}
+function endSeason() {
+  const ds = divs(S), order = {};
+  ds.forEach(d => order[d] = tableFor("L" + d).map(x => x.p));
+  const hist = { season: S.season, champions: {}, ucl: "", copa: "" };
+  ds.forEach(d => { hist.champions["L" + d] = order[d][0] || ""; });
+  if (S.cups.UCL) hist.ucl = (tableFor("UCL")[0] || {}).p || "";
+  if (S.cups.COPA) hist.copa = (tableFor("COPA")[0] || {}).p || "";
+  const moves = [];
+  ds.forEach(d => { const k = relegation(S, d); if (!k) return; order[d].slice(-k).forEach(p => moves.push([p, d + 1])); order[d + 1].slice(0, k).forEach(p => moves.push([p, d])); });
+  moves.forEach(([p, to]) => { S.div[p] = to; });
+  S.history.unshift(hist); S.history = S.history.slice(0, 20);
+  const old = S.season; S.season++; S.cups = {};
+  roundRobin(S);
+  notify("🔄 Season " + old + " is over. Season " + S.season + " fixtures are ready.");
+  moves.slice(0, 12).forEach(([p, to]) => notify((S.div[p] < ds.find(d => order[d].includes(p)) ? "⬆ " + p + " promoted to League " + to : "⬇ " + p + " relegated to League " + to)));
+  commit();
+}
+/* kick-off times: weekday evenings, weekend mornings, one match per slot (one live stream) */
+const WEEKDAY_SLOTS = ["18:00", "18:30", "19:00", "19:30", "20:00", "20:30", "21:00", "21:30"], WEEKEND_SLOTS = ["08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30"];
+function slotsOn(day) {
+  const dow = day.getDay(), list = dow === 0 || dow === 6 ? WEEKEND_SLOTS : WEEKDAY_SLOTS;
+  return list.map(t => { const p = t.split(":"); return new Date(day.getFullYear(), day.getMonth(), day.getDate(), +p[0], +p[1]).getTime(); });
+}
+function nextFreeSlot(from, taken) {
+  const day = new Date(from); day.setHours(0, 0, 0, 0);
+  for (let i = 0; i < 500; i++) {
+    for (const t of slotsOn(day)) if (t > from && !taken.has(t)) return t;
+    day.setDate(day.getDate() + 1);
+  }
+  return 0;
+}
+function scheduleMatches(s, from) {
+  const taken = new Set(s.matches.filter(m => m.ko && m.status !== "done").map(m => m.ko));
+  const rank = c => isLeague(c) ? +c.slice(1) : c === "UCL" ? 100 : c === "COPA" ? 101 : 102;
+  s.matches.filter(m => (m.season || 1) === s.season && m.status === "upcoming" && !m.ko).sort((a, b) => rank(a.comp) - rank(b.comp))
+    .forEach(m => { const t = nextFreeSlot(from, taken); if (t) { m.ko = t; taken.add(t); } });
+}
+function fmtKo(ko, now) {
+  if (!ko) return "Time to be arranged";
+  const d = new Date(ko), n = new Date(now || Date.now());
+  const day = d.toDateString() === n.toDateString() ? "Today" : d.toDateString() === new Date(n.getTime() + 864e5).toDateString() ? "Tomorrow" : d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
+  return day + " · " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+function countdown(ms) {
+  if (ms <= 0) return "now";
+  const m = Math.floor(ms / 60000), h2 = Math.floor(m / 60), d = Math.floor(h2 / 24);
+  return d ? d + "d " + (h2 % 24) + "h" : h2 ? h2 + "h " + (m % 60) + "m" : m + "m " + Math.floor(ms / 1000 % 60) + "s";
+}
+/* demo betting with play coins (no real money) */
+const START_COINS = 1000, MIN_STAKE = 10, MAX_STAKE = 500;
+function teamForm(s, p) {
+  let P = 0, Pts = 0;
+  s.matches.forEach(x => { if (x.status !== "done" || (x.season || 1) !== s.season || (x.home !== p && x.away !== p)) return; P++; const gf = x.home === p ? x.hs : x.as, ga = x.home === p ? x.as : x.hs; Pts += gf > ga ? 3 : gf === ga ? 1 : 0; });
+  return (Pts + 1.5) / (P + 1);
+}
+function oddsFor(s, m) {
+  const ra = teamForm(s, m.home), rb = teamForm(s, m.away), pd = 0.22;
+  const pa = (1 - pd) * ra / (ra + rb), pb = (1 - pd) * rb / (ra + rb);
+  const f = p => Math.min(15, Math.max(1.15, Math.round(0.9 / p * 100) / 100));
+  return { H: f(pa), D: f(pd), A: f(pb) };
+}
+function balanceOf(s, name) {
+  let b = START_COINS;
+  (s.bets || []).forEach(x => { if (x.user !== name) return; if (x.kind === "refill") b += x.amount; else { b -= x.stake; if (x.settled && x.won) b += x.payout; } });
+  return b;
+}
+const hasOpenBet = (s, name) => (s.bets || []).some(x => x.user === name && x.kind !== "refill" && !x.settled);
+function placeBetLocal(s, user, matchId, pick, stake, now) {
+  const m = s.matches.find(x => x.id === matchId);
+  if (!m || m.status !== "upcoming" || (m.ko && now >= m.ko)) return { ok: false, error: "Betting is closed for that match." };
+  if (m.home === user || m.away === user) return { ok: false, error: "You can't bet on your own match." };
+  if (!["H", "D", "A"].includes(pick)) return { ok: false, error: "Pick home, draw or away." };
+  if (!Number.isInteger(stake) || stake < MIN_STAKE || stake > MAX_STAKE) return { ok: false, error: "Stake must be a whole number from " + MIN_STAKE + " to " + MAX_STAKE + " coins." };
+  if (stake > balanceOf(s, user)) return { ok: false, error: "Not enough coins." };
+  if (s.bets.some(x => x.user === user && x.matchId === matchId && x.kind !== "refill")) return { ok: false, error: "You already bet on this match." };
+  const bet = { id: uid(), t: now, user, matchId, home: m.home, away: m.away, pick, stake, odds: oddsFor(s, m)[pick], settled: false, won: false, payout: 0 };
+  s.bets.push(bet); s.bets = s.bets.slice(-1500); return { ok: true, bet };
+}
+function refillLocal(s, user, now) {
+  if (balanceOf(s, user) >= MIN_STAKE || hasOpenBet(s, user)) return { ok: false, error: "You can refill when you have under " + MIN_STAKE + " coins and no open bets." };
+  s.bets.push({ id: uid(), t: now, user, kind: "refill", amount: 100 }); return { ok: true };
+}
+function settleBets(s, m) {
+  const res = m.hs > m.as ? "H" : m.hs < m.as ? "A" : "D";
+  s.bets.forEach(x => {
+    if (x.matchId !== m.id || x.settled || x.kind === "refill") return;
+    x.settled = true; x.won = x.pick === res; x.payout = x.won ? Math.floor(x.stake * x.odds) : 0;
+    if (x.won) notify("💰 " + x.user + " won " + x.payout + " coins on " + m.home + " v " + m.away);
+  });
+}
+/*ENGINE-END*/
+function seed() { return { users: [], me: null, guest: false, players: [], div: {}, season: 1, cups: {}, history: [], admin: "", matches: [], chat: [], notifs: [], ts: 0, sel: null }; }
+function fixMatch(m) {
+  if (!m || typeof m !== "object" || typeof m.home !== "string" || typeof m.away !== "string") return null;
+  m.id = String(m.id || uid()); m.hs = Math.max(0, Math.floor(+m.hs) || 0); m.as = Math.max(0, Math.floor(+m.as) || 0);
+  m.status = ["upcoming", "live", "done"].includes(m.status) ? m.status : "upcoming";
+  m.min = Math.min(90, Math.max(0, +m.min || 0)); m.real = Math.max(0, +m.real || 0); m.ko = Math.max(0, +m.ko || 0); m.season = Math.max(1, Math.floor(+m.season) || 1);
+  m.comp = typeof m.comp === "string" ? m.comp : "FR"; m.stream = typeof m.stream === "string" ? m.stream : "";
+  m.events = Array.isArray(m.events) ? m.events.filter(e => e && typeof e === "object").map(e => ({ id: String(e.id || uid()), min: Math.max(0, +e.min || 0), side: e.side === "a" ? "a" : "h", scorer: String(e.scorer || ""), team: String(e.team || "") })) : [];
+  const c = m.clock;
+  if (m.status === "live") m.clock = c && typeof c === "object" ? { base: Math.min(90, Math.max(0, +c.base || 0)), since: +c.since || Date.now(), speed: Math.min(60, Math.max(0.1, +c.speed || 9)), running: !!c.running } : { base: m.min, since: Date.now(), speed: 9, running: false };
+  else m.clock = null;
+  return m;
+}
+function fixState(s) {
+  const arr = v => Array.isArray(v) ? v : [];
+  s.players = arr(s.players).filter(p => typeof p === "string" && p.trim());
+  s.matches = arr(s.matches).map(fixMatch).filter(Boolean);
+  s.chat = arr(s.chat).filter(x => x && typeof x.text === "string" && typeof x.user === "string").map(x => { x.id = String(x.id || uid()); x.t = +x.t || 0; return x; });
+  s.notifs = arr(s.notifs).filter(x => x && typeof x.text === "string").map(x => { x.id = String(x.id || uid()); x.t = +x.t || 0; return x; });
+  s.bets = arr(s.bets).filter(x => x && typeof x === "object" && typeof x.user === "string" && (x.kind === "refill" ? Number.isFinite(x.amount) : Number.isFinite(x.odds) && Number.isFinite(x.stake) && ["H", "D", "A"].includes(x.pick))).map(x => { x.id = String(x.id || uid()); x.t = +x.t || 0; if (x.kind !== "refill") { x.home = String(x.home || ""); x.away = String(x.away || ""); x.payout = +x.payout || 0; } return x; });
+  const d = s.div && typeof s.div === "object" && !Array.isArray(s.div) ? s.div : {}; s.div = {};
+  Object.keys(d).forEach(k => { if (Number.isInteger(d[k]) && d[k] >= 1 && d[k] <= 50) s.div[k] = d[k]; });
+  s.season = Number.isInteger(s.season) && s.season >= 1 ? s.season : 1;
+  const c = s.cups && typeof s.cups === "object" && !Array.isArray(s.cups) ? s.cups : {}; s.cups = {};
+  ["UCL", "COPA"].forEach(k => { if (Array.isArray(c[k])) s.cups[k] = c[k].filter(x => typeof x === "string"); });
+  s.history = arr(s.history).filter(x => x && typeof x === "object" && x.champions && typeof x.champions === "object").slice(0, 20);
+  s.stream = typeof s.stream === "string" ? s.stream : ""; s.admin = typeof s.admin === "string" ? s.admin : "";
+  return s;
+}
+function load() {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY));
+    return v && typeof v === "object" && !Array.isArray(v) ? fixState(v) : null;
+  } catch (e) { return null; }
+}
+let S = load() || seed();
+S.ts = +S.ts || 0; S.sel = typeof S.sel === "string" ? S.sel : null;
+normalize(S);
+S.me = null; S.guest = false; S.users = []; S.alerts = [];
+if (!S.users) S.users = [];
+if (!S.alerts) S.alerts = [];
+let tab = "live", authMode = "in", authErr = "", room = null, peers = [], ctx = null;
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function commit() {
+  S.ts = Date.now();
+  save(); broadcast(); render();
+}
+
+/* ---------- match logic ---------- */
+function curMin(m) {
+  if (m.status === "upcoming") return 0;
+  if (m.status === "done" || !m.clock) return m.min;
+  const c = m.clock;
+  return Math.min(90, c.base + (c.running ? (Date.now() - c.since) / 60000 * c.speed : 0));
+}
+function realMs(m) { return m.real + (m.status === "live" && m.clock && m.clock.running ? Date.now() - m.clock.since : 0); }
+function mmss(min) { const m = Math.floor(min), s = Math.floor((min - m) * 60); return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0"); }
+function notify(text) { S.notifs.unshift({ id: uid(), t: Date.now(), text }); S.notifs = S.notifs.slice(0, 60); }
+function startMatch(m) { m.status = "live"; m.clock = { base: 0, since: Date.now(), speed: m.speed || 9, running: true }; notify("▶ Kick-off: " + m.home + " vs " + m.away); commit(); }
+function pauseMatch(m) { const c = m.clock; m.real += Date.now() - c.since; c.base = curMin(m); c.running = false; commit(); }
+function resumeMatch(m) { m.clock.since = Date.now(); m.clock.running = true; commit(); }
+function setSpeed(m, v) { m.speed = v; if (m.clock) { const run = m.clock.running; const b = curMin(m); m.clock.base = b; m.clock.since = Date.now(); m.clock.speed = v; m.clock.running = run; } commit(); }
+function finishMatch(m) {
+  if (m.clock && m.clock.running) m.real += Date.now() - m.clock.since;
+  m.min = Math.max(1, curMin(m)); m.status = "done"; m.clock = null; if (!SERVER_MODE) settleBets(S, m);
+  notify("🏁 Full time: " + m.home + " " + m.hs + "–" + m.as + " " + m.away); commit();
+}
+function addGoal(m, side, scorer) {
+  const minute = Math.max(1, Math.ceil(curMin(m)));
+  const team = side === "h" ? m.home : m.away;
+  const who = (scorer || "").trim() || team;
+  if (side === "h") m.hs++; else m.as++;
+  m.events.push({ id: uid(), min: minute, side, scorer: who, team });
+  notify("⚽ GOAL! " + minute + "' " + who + " (" + team + ") — " + m.home + " " + m.hs + "–" + m.as + " " + m.away);
+  commit();
+}
+function undoGoal(m) {
+  const e = m.events.pop(); if (!e) return;
+  if (e.side === "h") m.hs = Math.max(0, m.hs - 1); else m.as = Math.max(0, m.as - 1);
+  notify("↩ Goal removed: " + e.scorer + " " + e.min + "'"); commit();
+}
+/* ---------- sound + toasts ---------- */
+function beep() {
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    [660, 880, 1100].forEach((f, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = f; o.connect(g); g.connect(ctx.destination);
+      const t = ctx.currentTime + i * 0.13;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+      o.start(t); o.stop(t + 0.13);
+    });
+  } catch (e) {}
+}
+function toast(text) {
+  const el = h("div", { class: "toast" }, text);
+  document.getElementById("toasts").append(el);
+  beep();
+  setTimeout(() => el.remove(), 5500);
+}
+let seenNotif = new Set(S.notifs.map(n => n.id));
+function announceNew() {
+  const fresh = S.notifs.filter(n => !seenNotif.has(n.id));
+  fresh.forEach(n => seenNotif.add(n.id));
+  if (fresh.length) toast(fresh[0].text);
+}
+
+/* ---------- live sync (server) ---------- */
+let online = 0, postT = null;
+function snapshot() { return { players: S.players, div: S.div, stream: S.stream, season: S.season, cups: S.cups, history: S.history, matches: S.matches, chat: S.chat.slice(-60), notifs: S.notifs.slice(0, 20) }; }
+function broadcast() {
+  if (!S.me) return;
+  clearTimeout(postT);
+  postT = setTimeout(async () => {
+    try { await fetch("/api/state", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ s: snapshot() }) }); } catch (e) {}
+    postT = null;
+  }, 150);
+}
+function receive(r) {
+  if (!r || typeof r !== "object" || !Array.isArray(r.matches) || !Array.isArray(r.players)) return;
+  fixState(r);
+  online = r.online || 0;
+  if (Array.isArray(r.bets)) S.bets = r.bets;
+  if (!postT) { S.players = r.players.map(String); S.matches = r.matches; S.div = r.div || {}; S.season = r.season || 1; S.cups = r.cups || {}; S.history = r.history || []; S.admin = r.admin || ""; S.stream = r.stream || ""; normalize(S); }
+  S.chat = Array.isArray(r.chat) ? r.chat : S.chat;
+  S.notifs = Array.isArray(r.notifs) ? r.notifs : S.notifs;
+  save(); announceNew(); render();
+}
+async function api(path, body) {
+  try {
+    const r = await fetch(path, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+    return { status: r.status, data: await r.json().catch(() => ({})) };
+  } catch (e) { return { status: 0, data: { error: "Can't reach the server. Check your connection." } }; }
+}
+async function initSync() {
+  const st = await api("/api/state"); if (st.status === 200) { seenNotif = new Set((st.data.notifs || []).map(n => n.id)); receive(st.data); }
+  try { const es = new EventSource("/api/events"); es.onmessage = ev => { try { receive(JSON.parse(ev.data)); } catch (e) {} }; } catch (e) {}
+}
+
+/* ---------- views ---------- */
+function normPhone(v) { const p = v.replace(/[^\d+]/g, ""); return /^\+?\d{7,15}$/.test(p) ? p : null; }
+function sameId(u, id) {
+  if (id.includes("@")) return (u.email || "") === id.toLowerCase();
+  const p = normPhone(id); if (p && u.phone) return u.phone.replace(/\D/g, "").slice(-9) === p.replace(/\D/g, "").slice(-9);
+  return u.name.toLowerCase() === id.toLowerCase();
+}
+const DISPOSABLE = ["mailinator.com","10minutemail.com","guerrillamail.com","tempmail.com","temp-mail.org","yopmail.com","trashmail.com","throwawaymail.com","getnada.com","sharklasers.com","maildrop.cc","dispostable.com"];
+const TYPOS = {"gmial.com":"gmail.com","gamil.com":"gmail.com","gmail.con":"gmail.com","gmail.co":"gmail.com","gmai.com":"gmail.com","yahooo.com":"yahoo.com","yaho.com":"yahoo.com","yahoo.con":"yahoo.com","hotmial.com":"hotmail.com","hotmail.con":"hotmail.com","outlok.com":"outlook.com","outlook.con":"outlook.com","icloud.con":"icloud.com"};
+function checkEmail(v) {
+  const e = v.trim().toLowerCase();
+  const m = /^([a-z0-9][a-z0-9._%+-]{0,63})@((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24})$/.exec(e);
+  if (!m || e.includes("..") || m[1].endsWith(".")) return { ok: false, msg: "That email address doesn't look valid." };
+  if (TYPOS[m[2]]) return { ok: false, msg: "Did you mean " + m[1] + "@" + TYPOS[m[2]] + "?" };
+  if (DISPOSABLE.includes(m[2])) return { ok: false, msg: "Disposable email addresses aren't allowed." };
+  return { ok: true, email: e };
+}
+let pendingEmail = "", authInfo = "", busy = false;
+function authView() {
+  const mode = authMode; // "in" | "up" | "verify"
+  const name = h("input", { "data-keep": "a-name", placeholder: "Your gamer name", autocomplete: "username", maxlength: "24" });
+  const email = h("input", { "data-keep": "a-email", type: "email", placeholder: "Email address", autocomplete: "email" });
+  const ident = h("input", { "data-keep": "a-id", placeholder: "Email or gamer name", autocomplete: "username" });
+  const pass = h("input", { "data-keep": "a-pass", type: "password", placeholder: mode === "up" ? "Password (8+ characters)" : "Password", autocomplete: mode === "up" ? "new-password" : "current-password" });
+  const code = h("input", { "data-keep": "a-code", inputmode: "numeric", maxlength: "6", placeholder: "6-digit code", autocomplete: "one-time-code", style: "font-size:24px;letter-spacing:8px;text-align:center" });
+  const fail = (m) => { authErr = m; busy = false; render(); };
+  const enter = u => { S.me = u; S.guest = false; authErr = ""; authInfo = ""; busy = false; render(); initSync(); };
+  const go = async () => {
+    if (busy) return; busy = true; authErr = "";
+    if (mode === "up") {
+      const ck = checkEmail(email.value);
+      if (name.value.trim().length < 2) return fail("Pick a gamer name (2+ characters).");
+      if (!ck.ok) return fail(ck.msg);
+      if (pass.value.length < 8) return fail("Password needs 8+ characters.");
+      const r = await api("/api/signup", { name: name.value.trim(), email: ck.email, password: pass.value });
+      if (r.status !== 200) return fail(r.data.error || "Sign-up failed.");
+      pendingEmail = r.data.email; authMode = "verify"; authInfo = "We emailed a 6-digit code to " + pendingEmail + ". Enter it below (it expires in 10 minutes)."; busy = false; render();
+    } else if (mode === "verify") {
+      const r = await api("/api/verify", { email: pendingEmail, code: code.value.trim() });
+      if (r.status !== 200) return fail(r.data.error || "Verification failed.");
+      enter(r.data.me);
+    } else {
+      const r = await api("/api/login", { id: ident.value, password: pass.value });
+      if (r.status === 403 && r.data.needsVerify) { pendingEmail = r.data.email; authMode = "verify"; authInfo = r.data.error; busy = false; return render(); }
+      if (r.status !== 200) return fail(r.data.error || "Sign-in failed.");
+      enter(r.data.me);
+    }
+  };
+  [name, email, ident, pass, code].forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") go(); }));
+  return h("div", { class: "auth" },
+    h("div", { class: "hero" }, h("div", { class: "logo" }, "⚽"), h("h1", {}, "eFootball League Hub"), h("p", { class: "mut" }, "Live scores, league table and chat for your eFootball matches")),
+    h("div", { class: "card" },
+      mode !== "verify" ? h("div", { class: "seg" },
+        h("button", { class: mode === "in" ? "a" : "", onclick: () => { authMode = "in"; authErr = ""; render(); } }, "Sign in"),
+        h("button", { class: mode === "up" ? "a" : "", onclick: () => { authMode = "up"; authErr = ""; render(); } }, "Sign up")) : h("h2", {}, "Check your email"),
+      mode === "up" ? [h("label", { class: "l" }, "Gamer name"), name, h("label", { class: "l" }, "Email"), email, h("label", { class: "l" }, "Password"), pass] : null,
+      mode === "in" ? [h("label", { class: "l" }, "Email or gamer name"), ident, h("label", { class: "l" }, "Password"), pass] : null,
+      mode === "verify" ? [h("p", { class: "mut" }, authInfo), h("label", { class: "l" }, "Verification code"), code] : null,
+      authErr ? h("div", { class: "err" }, authErr) : null,
+      h("div", { style: "margin-top:14px" }, h("button", { class: "btn", style: "width:100%", disabled: busy, onclick: go }, busy ? "Please wait…" : mode === "up" ? "Create account" : mode === "verify" ? "Verify and continue" : "Sign in")),
+      mode === "verify" ? h("div", { class: "row", style: "margin-top:10px" },
+        h("button", { class: "btn sec sm grow", onclick: async () => { await api("/api/resend", { email: pendingEmail }); authInfo = "If that email is waiting for verification, a new code is on its way."; render(); } }, "Resend code"),
+        h("button", { class: "btn sec sm grow", onclick: () => { authMode = "up"; authErr = ""; render(); } }, "Change email")) : null,
+      mode !== "verify" ? h("div", { style: "margin-top:10px" }, h("button", { class: "btn sec", style: "width:100%", onclick: () => { S.guest = true; render(); initSync(); } }, "Just watch as guest")) : null
+    ),
+    h("p", { class: "mut", style: "text-align:center" }, "We email a code to confirm your address, and an alert every time you sign in.")
+  );
+}
+
+function normStream(v) {
+  v = (v || "").trim(); if (!v) return "";
+  if (/^@?[A-Za-z0-9._]{2,24}$/.test(v)) return "https://www.tiktok.com/@" + v.replace(/^@/, "") + "/live";
+  if (/^https:\/\//i.test(v)) return v.slice(0, 300);
+  if (/^(www\.|vm\.|vt\.)?tiktok\.com/i.test(v)) return "https://" + v.slice(0, 290);
+  return null;
+}
+const isTikTok = u => /^https:\/\/([a-z0-9-]+\.)*tiktok\.com(\/|$)/i.test(u || "");
+function streamBar() {
+  const box = h("div");
+  const url = S.stream && /^https:\/\//i.test(S.stream) ? S.stream : "";
+  if (url) box.append(h("a", { class: "btn", style: "display:block;text-align:center;text-decoration:none;margin-bottom:12px;background:" + (isTikTok(url) ? "#fe2c55;color:#fff" : "var(--acc2);color:#2a2000"), href: url, target: "_blank", rel: "noopener" }, isTikTok(url) ? "🔴 Watch live on TikTok" : "🔴 Watch the live stream"));
+  if (isAdmin()) {
+    const inp = h("input", { "data-keep": "stream", placeholder: "TikTok @username or live link", value: S.stream || "" });
+    const msg = h("div", { class: "err", style: "display:none" });
+    box.append(h("div", { class: "card" }, h("h2", {}, "Live stream (organiser)"), h("label", { class: "l" }, "Paste your TikTok live link or @username"), inp, msg,
+      h("div", { class: "row", style: "margin-top:8px" },
+        h("button", { class: "btn sm", onclick: () => { const v = normStream(inp.value); if (v === null) { msg.textContent = "Enter a TikTok @username or a link starting with https://"; msg.style.display = "block"; return; } S.stream = v; notify(v ? "📺 Live stream is on. Tap Watch live on the Live tab." : "📺 Live stream removed"); commit(); } }, "Save"),
+        S.stream ? h("button", { class: "btn sec sm", onclick: () => { S.stream = ""; commit(); } }, "Remove") : null),
+      h("p", { class: "mut", style: "margin-top:8px" }, "TikTok can't be shown inside this page, so everyone gets a button that opens your live in TikTok.")));
+  } else if (!url) box.append(h("div", { class: "card" }, h("h2", {}, "Live stream"), h("p", { class: "mut" }, S.me ? "The organiser adds the TikTok live link here." : "The organiser's TikTok live link will show here. Sign in as the organiser to add it.")));
+  return box;
+}
+function nextBar() {
+  const nx = S.matches.filter(m => m.status === "upcoming" && m.ko && (m.season || 1) === S.season).sort((a, b) => a.ko - b.ko)[0];
+  if (!nx) return h("div");
+  return h("div", { class: "card", style: "cursor:pointer", onclick: () => { S.sel = nx.id; render(); } }, h("h2", {}, "Next match"),
+    h("div", { style: "font-weight:700" }, nx.home + " vs " + nx.away), h("div", { class: "mut" }, compLabel(nx.comp) + " · " + fmtKo(nx.ko)),
+    h("div", { style: "color:var(--acc2);font-weight:800;margin-top:4px" }, "Kick-off in ", h("span", { "data-ko": nx.ko }, countdown(nx.ko - Date.now()))));
+}
+const alertedKo = new Set();
+function tickKo() {
+  const now = Date.now();
+  document.querySelectorAll("[data-ko]").forEach(el => { el.textContent = countdown(+el.dataset.ko - now); });
+  S.matches.forEach(m => {
+    if (m.status === "upcoming" && m.ko && now >= m.ko && now < m.ko + 20 * 60000 && !alertedKo.has(m.id)) {
+      alertedKo.add(m.id); toast("⏰ Kick-off time: " + m.home + " vs " + m.away + (isAdmin() ? ". Open the Live tab and tap Kick off." : ""));
+    }
+  });
+}
+function selMatch() {
+  const open = S.matches.filter(m => m.status !== "done");
+  return S.matches.find(m => m.id === S.sel) || S.matches.find(m => m.status === "live") || open[0] || S.matches[S.matches.length - 1];
+}
+function liveView() {
+  const can = !!S.me;
+  const m = selMatch();
+  const wrap = h("div");
+  wrap.append(streamBar(), nextBar());
+  if (!m) { wrap.append(h("div", { class: "card" }, h("h2", {}, "Live"), h("p", { class: "mut" }, S.players.length < 2 ? "Waiting for players. Everyone who signs up joins the league, and matches are created as soon as two have joined." : "No matches yet. Add one in Fixtures."))); return wrap; }
+  const pills = h("div", { class: "pills" }, S.matches.filter(x => x.status !== "done" || x.id === m.id).map(x =>
+    h("button", { class: "pill" + (x.id === m.id ? " a" : ""), onclick: () => { S.sel = x.id; render(); } },
+      (isLeague(x.comp) ? x.comp : x.comp === "FR" ? "FRI" : x.comp) + " · " + x.home + " v " + x.away, h("small", {}, x.status === "live" ? "● LIVE " + x.hs + "–" + x.as : x.status === "done" ? "FT " + x.hs + "–" + x.as : "Upcoming"))));
+  wrap.append(pills);
+
+  const running = m.status === "live" && m.clock && m.clock.running;
+  wrap.append(h("div", { class: "board" }, h("div", { class: "mut", style: "margin-bottom:6px" }, compLabel(m.comp) + " · Season " + (m.season || 1)),
+    m.status === "live" ? h("div", { class: "live" }, running ? "LIVE" : "PAUSED") : h("span", { class: "badge " + (m.status === "done" ? "d" : "") }, m.status === "done" ? "FULL TIME" : "NOT STARTED"),
+    h("div", { class: "teams", style: "margin-top:8px" },
+      h("div", { class: "tn" }, m.home), h("div", { class: "sc" }, m.hs + " – " + m.as), h("div", { class: "tn" }, m.away)),
+    h("div", { class: "clock", "data-clock": m.id }, mmss(curMin(m)) + "'"), m.status === "upcoming" && m.ko ? h("div", { class: "mut", style: "margin-top:6px" }, "Kick-off: " + fmtKo(m.ko)) : null));
+
+  if (can && m.status !== "done") {
+    const scorer = h("input", { "data-keep": "scorer", placeholder: "Scorer name (optional)" });
+    const ctl = h("div", { class: "card" }, h("h2", {}, "Match controls"));
+    const r1 = h("div", { class: "row" });
+    if (m.status === "upcoming") r1.append(h("button", { class: "btn grow", onclick: () => startMatch(m) }, "▶ Kick off"));
+    else {
+      r1.append(running ? h("button", { class: "btn sec grow", onclick: () => pauseMatch(m) }, "⏸ Pause") : h("button", { class: "btn grow", onclick: () => resumeMatch(m) }, "▶ Resume"));
+      r1.append(h("button", { class: "btn red grow", onclick: () => finishMatch(m) }, "🏁 Full time"));
+    }
+    ctl.append(r1);
+    if (m.status === "live") {
+      ctl.append(h("label", { class: "l" }, "Who scored?"), scorer,
+        h("div", { class: "row", style: "margin-top:10px" },
+          h("button", { class: "btn grow", onclick: () => { addGoal(m, "h", scorer.value); } }, "⚽ Goal " + m.home),
+          h("button", { class: "btn grow", onclick: () => { addGoal(m, "a", scorer.value); } }, "⚽ Goal " + m.away)),
+        h("div", { class: "row", style: "margin-top:10px" },
+          h("button", { class: "btn sec sm", disabled: !m.events.length, onclick: () => undoGoal(m) }, "↩ Undo last goal")));
+    }
+    ctl.append(h("label", { class: "l" }, "Clock speed (eFootball 10-min match ≈ 9× real time)"),
+      h("select", { onchange: e => setSpeed(m, +e.target.value) },
+        [[1, "1× (real time)"], [4.5, "4.5× (20-min match)"], [9, "9× (10-min match)"], [18, "18× (5-min match)"]].map(([v, t]) => h("option", { value: v, selected: (m.speed || 9) === v }, t))));
+    wrap.append(ctl);
+  } else if (!can && m.status !== "done") {
+    wrap.append(h("div", { class: "note" }, "You're watching as a guest. Sign in to control the match and chat."));
+  }
+
+  const ev = h("div", { class: "card" }, h("h2", {}, "Match feed"));
+  if (!m.events.length) ev.append(h("div", { class: "mut" }, m.status === "upcoming" ? "Waiting for kick-off…" : "No goals yet."));
+  [...m.events].reverse().forEach(e => ev.append(h("div", { class: "ev" }, h("b", {}, e.min + "'"), h("div", {}, "⚽ ", h("b", { style: "color:var(--txt)" }, e.scorer), " ", h("span", { class: "mut" }, "(" + e.team + ")")))));
+  wrap.append(ev);
+
+  return wrap;
+}
+
+let tableComp = "L1", fxComp = "all", confirmEnd = false;
+function compsList() { return divs(S).map(d => "L" + d).concat(S.cups.UCL ? ["UCL"] : [], S.cups.COPA ? ["COPA"] : []); }
+function tableView() {
+  const comps = compsList();
+  if (!comps.length) return h("div", { class: "card" }, h("h2", {}, "League table"), h("p", { class: "mut" }, "No players yet. Everyone who signs up joins a league automatically: the first 15 signers go to League 1, the next 15 to League 2, and so on."));
+  if (!comps.includes(tableComp)) tableComp = comps[0];
+  const rows = tableFor(tableComp), n = rows.length, isL = isLeague(tableComp), d = isL ? +tableComp.slice(1) : 0;
+  const kDown = isL ? relegation(S, d) : 0, kUp = isL && d > 1 ? relegation(S, d - 1) : 0;
+  const zone = i => !isL ? "" : i < UCL_SPOTS ? "z-ucl" : i < UCL_SPOTS + COPA_SPOTS ? "z-copa" : kDown && i >= n - kDown ? "z-rel" : "";
+  const pills = h("div", { class: "pills" }, comps.map(c => h("button", { class: "pill" + (c === tableComp ? " a" : ""), onclick: () => { tableComp = c; render(); } }, compLabel(c), h("small", {}, isL ? "" : "Season " + S.season))));
+  const t = h("table", {}, h("thead", {}, h("tr", {}, ["#", "Player", "P", "W", "D", "L", "GF", "GA", "GD", "Pts"].map((x, i) => h("th", { class: i === 1 ? "n" : "" }, x)))),
+    h("tbody", {}, rows.map((r, i) => h("tr", { class: zone(i) },
+      h("td", {}, i + 1), h("td", { class: "n" }, r.p + (i < kUp ? " ▲" : kDown && i >= n - kDown ? " ▼" : "")), h("td", {}, r.P), h("td", {}, r.W), h("td", {}, r.D), h("td", {}, r.L), h("td", {}, r.GF), h("td", {}, r.GA), h("td", {}, r.GF - r.GA), h("td", { class: "pts" }, r.Pts)))));
+  const card = h("div", { class: "card" }, h("h2", {}, compLabel(tableComp) + " · Season " + S.season), t);
+  if (isL) card.append(h("div", { class: "legend" }, h("span", { class: "lg ucl" }, "Top 5 → Champions League"), h("span", { class: "lg copa" }, "6th–10th → Copa League"), h("span", { class: "lg rel" }, "Bottom 3 ▼ relegated (below 10th)"), d > 1 ? h("span", { class: "lg up" }, "▲ top 3 promoted") : null));
+  card.append(h("p", { class: "mut", style: "margin-top:8px" }, "Win 3 pts · Draw 1 pt · updates at full time."));
+  return h("div", {}, pills, card);
+}
+
+function fixturesView() {
+  const wrap = h("div");
+  const season = S.matches.filter(m => (m.season || 1) === S.season);
+  if (!season.length) wrap.append(h("div", { class: "card" }, h("h2", {}, "Fixtures"), h("p", { class: "mut" }, S.players.length < 2 ? "Fixtures appear once two players are in the same league. Everyone who signs up is placed in a league automatically." : "No matches yet.")));
+  else {
+    const comps = [...new Set(season.map(m => m.comp))].sort();
+    if (fxComp !== "all" && !comps.includes(fxComp)) fxComp = "all";
+    wrap.append(h("div", { class: "card" }, h("h2", {}, "Season " + S.season + " fixtures"), h("select", { onchange: e => { fxComp = e.target.value; render(); } },
+      h("option", { value: "all" }, "All competitions"), comps.map(c => h("option", { value: c, selected: fxComp === c }, compLabel(c))))));
+  }
+  const cur = season.filter(m => fxComp === "all" || m.comp === fxComp);
+  [["live", "Live now"], ["upcoming", "Upcoming"], ["done", "Results"]].forEach(([st, title]) => {
+    const list = cur.filter(m => m.status === st);
+    if (!list.length) return;
+    wrap.append(h("div", { class: "card" }, h("h2", {}, title + " (" + list.length + ")"), (st === "upcoming" ? list.slice().sort((a, b) => (a.ko || 9e15) - (b.ko || 9e15)) : list).slice(0, 60).map(m =>
+      h("div", { class: "fx", onclick: () => { S.sel = m.id; tab = "live"; render(); } },
+        h("span", { class: "badge" }, m.comp === "FR" ? "FRI" : m.comp),
+        h("div", { class: "t" }, m.home), h("div", { class: "s" }, st === "upcoming" ? "vs" : m.hs + " – " + m.as), h("div", { class: "t" }, m.away),
+        h("span", { class: "badge " + (st === "live" ? "l" : st === "done" ? "d" : "") }, st === "live" ? "LIVE" : st === "done" ? "FT" : "SOON"), st === "upcoming" ? h("div", { class: "ko" }, fmtKo(m.ko)) : null)),
+      list.length > 60 ? h("p", { class: "mut" }, "Showing the first 60. Use the filter above to narrow down.") : null));
+  });
+  if (isAdmin()) {
+    const a = h("select", { "data-keep": "fa" }, S.players.map(p => h("option", { value: p }, p)));
+    const b = h("select", { "data-keep": "fb" }, S.players.map((p, i) => h("option", { value: p, selected: i === 1 }, p)));
+    wrap.append(h("div", { class: "card" }, h("h2", {}, "Organiser: add a friendly"),
+      h("div", { class: "row" }, h("div", { class: "grow" }, a), h("span", { class: "mut" }, "vs"), h("div", { class: "grow" }, b)),
+      h("div", { class: "row", style: "margin-top:10px" },
+        h("button", { class: "btn grow", onclick: () => { if (a.value === b.value) { toast("Pick two different players"); return; } S.matches.push(newMatch(a.value, b.value, "FR", S.season)); scheduleMatches(S, Date.now() + 30 * 60000); notify("📅 Friendly: " + a.value + " vs " + b.value); commit(); } }, "Add friendly"),
+        h("button", { class: "btn sec grow", onclick: () => { roundRobin(S); commit(); } }, "Fill league pairings")), h("div", { class: "row", style: "margin-top:10px" }, h("button", { class: "btn sec grow", onclick: () => { S.matches.forEach(x => { if (x.status === "upcoming") x.ko = 0; }); scheduleMatches(S, Date.now() + 30 * 60000); notify("🗓 Kick-off times re-arranged"); commit(); } }, "Re-arrange kick-off times"))));
+  }
+  return wrap;
+}
+
+let betSel = null;
+async function doBet(m, pick, stake) {
+  if (SERVER_MODE) {
+    const r = await api("/api/bet", { matchId: m.id, pick, stake });
+    if (r.status !== 200) { toast(r.data.error || "Bet failed"); return; }
+    betSel = null; receive(r.data.state);
+  } else {
+    const r = placeBetLocal(S, S.me, m.id, pick, stake, Date.now());
+    if (!r.ok) { toast(r.error); return; }
+    betSel = null; commit();
+  }
+  toast("🎲 Bet placed: " + stake + " coins");
+}
+async function doRefill() {
+  if (SERVER_MODE) { const r = await api("/api/refill", {}); if (r.status !== 200) { toast(r.data.error || "Refill failed"); return; } receive(r.data.state); }
+  else { const r = refillLocal(S, S.me, Date.now()); if (!r.ok) { toast(r.error); return; } commit(); }
+}
+const pickName = (x, p) => p === "H" ? x.home + " win" : p === "A" ? x.away + " win" : "Draw";
+function betsView() {
+  const wrap = h("div", {}, h("div", { class: "note" }, "🎲 Demo betting with play coins only. No real money is used, paid or won."));
+  if (!S.me) wrap.append(h("div", { class: "card" }, h("p", { class: "mut" }, "Sign in to get " + START_COINS + " coins and place demo bets.")));
+  else {
+    const bal = balanceOf(S, S.me), open = (S.bets || []).filter(x => x.user === S.me && x.kind !== "refill" && !x.settled).reduce((t, x) => t + x.stake, 0);
+    wrap.append(h("div", { class: "card" }, h("h2", {}, "Your coins"), h("div", { style: "font-size:34px;font-weight:900;color:var(--acc2)" }, "🪙 " + bal),
+      h("p", { class: "mut" }, open ? open + " coins riding on open bets" : "No open bets"),
+      bal < MIN_STAKE && !hasOpenBet(S, S.me) ? h("button", { class: "btn sm", style: "margin-top:8px", onclick: doRefill }, "Get 100 free coins") : null));
+  }
+  const names = [...new Set([...S.players, ...(S.bets || []).map(x => x.user)])].sort((a, b) => balanceOf(S, b) - balanceOf(S, a)).slice(0, 5);
+  if (names.length) wrap.append(h("div", { class: "card" }, h("h2", {}, "Coin leaderboard"), names.map((n, i) => h("div", { class: "stat" }, h("span", {}, (i + 1) + ". " + n), h("b", {}, "🪙 " + balanceOf(S, n))))));
+  const now = Date.now(), list = S.matches.filter(m => m.status === "upcoming" && (m.season || 1) === S.season && (!m.ko || m.ko > now)).sort((a, b) => (a.ko || 9e15) - (b.ko || 9e15)).slice(0, 8);
+  const up = h("div", { class: "card" }, h("h2", {}, "Place a bet"));
+  if (!list.length) up.append(h("p", { class: "mut" }, "No upcoming matches open for betting. Bets close at kick-off."));
+  list.forEach(m => {
+    const od = oddsFor(S, m), mine = S.me && (S.bets || []).find(x => x.user === S.me && x.matchId === m.id && x.kind !== "refill");
+    const box = h("div", { style: "padding:10px 0;border-top:1px solid var(--line)" }, h("div", { style: "font-weight:700" }, m.home + " vs " + m.away), h("div", { class: "mut" }, compLabel(m.comp) + " · " + fmtKo(m.ko)));
+    if (!S.me) {}
+    else if (m.home === S.me || m.away === S.me) box.append(h("p", { class: "mut" }, "You play in this match, so you can't bet on it."));
+    else if (mine) box.append(h("p", { style: "color:var(--acc)" }, "Your bet: " + pickName(m, mine.pick) + " @ " + mine.odds.toFixed(2) + " for " + mine.stake + " coins"));
+    else {
+      box.append(h("div", { class: "row", style: "margin-top:8px" }, [["H", "1 · " + m.home], ["D", "X · Draw"], ["A", "2 · " + m.away]].map(([p, t]) =>
+        h("button", { class: "btn " + (betSel && betSel.matchId === m.id && betSel.pick === p ? "" : "sec") + " sm grow", style: "min-width:0;overflow:hidden", onclick: () => { betSel = { matchId: m.id, pick: p }; render(); } }, h("div", { style: "font-size:11px;overflow:hidden;text-overflow:ellipsis" }, t), h("b", {}, od[p].toFixed(2))))));
+      if (betSel && betSel.matchId === m.id) {
+        const inp = h("input", { "data-keep": "stake", type: "number", inputmode: "numeric", min: String(MIN_STAKE), max: String(MAX_STAKE), value: "50" });
+        box.append(h("div", { class: "row", style: "margin-top:8px" }, h("div", { class: "grow" }, inp), h("button", { class: "btn", onclick: () => doBet(m, betSel.pick, Math.floor(Number(inp.value))) }, "Bet on " + pickName(m, betSel.pick))),
+          h("div", { class: "row", style: "margin-top:6px" }, [10, 50, 100, 250].map(v => h("button", { class: "btn sec sm", onclick: () => { inp.value = v; } }, String(v)))));
+      }
+    }
+    up.append(box);
+  });
+  wrap.append(up);
+  if (S.me) {
+    const mineAll = (S.bets || []).filter(x => x.user === S.me && x.kind !== "refill").slice().reverse().slice(0, 12);
+    if (mineAll.length) wrap.append(h("div", { class: "card" }, h("h2", {}, "My bets"), mineAll.map(x => h("div", { class: "stat" }, h("span", {}, x.home + " v " + x.away + " · " + pickName(x, x.pick) + " @ " + x.odds.toFixed(2) + " · " + x.stake), h("b", { style: "color:" + (!x.settled ? "var(--mut)" : x.won ? "var(--acc)" : "var(--red)") }, !x.settled ? "pending" : x.won ? "+" + x.payout : "lost")))));
+  }
+  return wrap;
+}
+
+function chatView() {
+  const log = h("div", { id: "chatlog" }, S.chat.map(m => h("div", { class: "msg" + (m.user === S.me ? " me" : "") + (m.bot ? " bot" : "") },
+    h("div", { class: "u" }, m.user), h("div", {}, m.text), h("div", { class: "tm" }, fmtT(m.t)))));
+  const wrap = h("div", { class: "card" }, h("h2", {}, "League chat"), S.chat.length ? null : h("p", { class: "mut" }, "No messages yet. Say hello!"), log);
+  if (S.me) {
+    const inp = h("input", { "data-keep": "chat", placeholder: "Say something…", maxlength: "280" });
+    const send = () => { const t = inp.value.trim(); if (!t) return; S.chat.push({ id: uid(), user: S.me, text: t, t: Date.now() }); S.chat = S.chat.slice(-150); inp.value = ""; commit(); };
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") send(); });
+    wrap.append(h("div", { class: "row", style: "margin-top:10px" }, h("div", { class: "grow" }, inp), h("button", { class: "btn", onclick: send }, "Send")));
+  } else wrap.append(h("p", { class: "mut", style: "margin-top:10px" }, "Sign in to join the chat."));
+  return wrap;
+}
+
+function hubView() {
+  const wrap = h("div");
+  // stats
+  const goals = {}, mins = {};
+  S.matches.forEach(m => { m.events.forEach(e => { goals[e.scorer] = (goals[e.scorer] || 0) + 1; }); [m.home, m.away].forEach(p => { mins[p] = (mins[p] || 0) + realMs(m) / 60000; }); });
+  const top = Object.entries(goals).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const totalReal = S.matches.reduce((s, m) => s + realMs(m), 0) / 60000;
+  wrap.append(h("div", { class: "card" }, h("h2", {}, "Top scorers"),
+    top.length ? top.map(([n, g]) => h("div", { class: "stat" }, h("span", {}, "⚽ " + n), h("b", {}, g))) : h("div", { class: "mut" }, "No goals yet.")));
+  wrap.append(h("div", { class: "card" }, h("h2", {}, "Time played (added up)"),
+    S.players.map(p => h("div", { class: "stat" }, h("span", {}, p), h("b", {}, (mins[p] || 0).toFixed(1) + " min"))),
+    h("div", { class: "stat" }, h("span", { class: "mut" }, "League total"), h("b", {}, totalReal.toFixed(1) + " min"))));
+
+  // notifications
+  wrap.append(h("div", { class: "card" }, h("h2", {}, "Notifications"),
+    S.notifs.length ? S.notifs.slice(0, 12).map(n => h("div", { class: "ev" }, h("b", {}, fmtT(n.t)), h("div", {}, n.text))) : h("div", { class: "mut" }, "Nothing yet.")));
+
+  wrap.append(h("div", { class: "card" }, h("h2", {}, "Email alerts"), h("p", { class: "mut" }, "Your verification code and a sign-in alert are emailed to the address on your account.")));
+
+  // players, leagues and season
+  const pin = h("input", { "data-keep": "newp", placeholder: "Add a player name" });
+  const plist = h("div", { class: "card" }, h("h2", {}, "Players (" + S.players.length + ")"));
+  if (!S.players.length) plist.append(h("div", { class: "mut" }, "No players yet."));
+  divs(S).forEach(d => plist.append(h("div", { class: "mut", style: "margin:10px 0 4px" }, "League " + d + " (" + members(S, d).length + "/" + LEAGUE_SIZE + ")"), h("div", { class: "row" }, members(S, d).map(p => h("span", { class: "chip" }, p)))));
+  if (isAdmin()) plist.append(h("div", { class: "row", style: "margin-top:12px" }, h("div", { class: "grow" }, pin), h("button", { class: "btn sm", onclick: () => { const n = pin.value.trim(); if (n.length < 2 || !addPlayerLocal(S, n)) { toast("Enter a new name"); return; } notify("👋 " + n + " was added to League " + S.div[n]); pin.value = ""; commit(); } }, "Add")));
+  wrap.append(plist);
+  const cur = S.matches.filter(m => (m.season || 1) === S.season), lg = cur.filter(m => isLeague(m.comp)), cp = cur.filter(m => m.comp === "UCL" || m.comp === "COPA");
+  const lgDone = lg.filter(m => m.status === "done").length, cpDone = cp.filter(m => m.status === "done").length, started = !!(S.cups.UCL || S.cups.COPA);
+  const sc = h("div", { class: "card" }, h("h2", {}, "Season " + S.season),
+    h("div", { class: "stat" }, h("span", {}, "League matches played"), h("b", {}, lgDone + "/" + lg.length)),
+    started ? h("div", { class: "stat" }, h("span", {}, "Cup matches played"), h("b", {}, cpDone + "/" + cp.length)) : null,
+    h("p", { class: "mut", style: "margin-top:8px" }, "The first 15 signers join League 1, the next 15 League 2, and so on. When the league season is over, the top 5 of every league enter the Champions League and 6th–10th enter the Copa League. At season end the bottom 3 of each league (below 10th place) drop down a division and the top 3 of the division below move up."));
+  if (isAdmin()) {
+    const leagueDone = lg.length > 0 && lgDone === lg.length, cupsDone = !started || cpDone === cp.length;
+    sc.append(h("div", { class: "row", style: "margin-top:12px" },
+      h("button", { class: "btn grow", disabled: started || !leagueDone, onclick: () => startCups() }, "Start Champions & Copa League"),
+      h("button", { class: confirmEnd ? "btn red grow" : "btn sec grow", disabled: !leagueDone || !cupsDone, onclick: () => { if (!confirmEnd) { confirmEnd = true; render(); setTimeout(() => { confirmEnd = false; render(); }, 6000); return; } confirmEnd = false; endSeason(); } }, confirmEnd ? "Tap again to confirm" : "End season (promotion & relegation)")));
+    if (!leagueDone) sc.append(h("p", { class: "mut", style: "margin-top:8px" }, "Available once every league match has been played."));
+  } else sc.append(h("p", { class: "mut", style: "margin-top:8px" }, "The organiser" + (S.admin ? " (" + S.admin + ")" : "") + " starts the cups and ends the season."));
+  S.history.slice(0, 3).forEach(x => sc.append(h("div", { class: "stat" }, h("span", {}, "Season " + x.season), h("span", { class: "mut" }, Object.entries(x.champions).map(([k, v]) => compLabel(k) + ": " + v).join(" · ") + (x.ucl ? " · Champions League: " + x.ucl : "") + (x.copa ? " · Copa: " + x.copa : "")))));
+  wrap.append(sc);
+
+  // connect
+  wrap.append(h("div", { class: "card" }, h("h2", {}, "Connect to eFootball"),
+    h("p", {}, "eFootball does not offer a public live-score feed, so this site can't read goals straight from the game. Here is how to keep it live:"),
+    h("p", { class: "mut", style: "margin-top:8px" }, "1. Play in eFootball as normal.  2. The match organiser taps Goal here the moment someone scores, and everyone watching gets the alert.  3. Paste your Twitch or YouTube stream link on the Live tab so people can watch too.")));
+
+  wrap.append(h("div", { class: "card" }, h("h2", {}, "Account"),
+    h("p", { class: "mut" }, S.me ? "Signed in as " + S.me : "Guest"),
+    h("div", { style: "margin-top:10px" }, h("button", { class: "btn sec", onclick: async () => { if (S.me) await api("/api/logout", {}); S.me = null; S.guest = false; authMode = "in"; render(); } }, S.me ? "Sign out" : "Sign in / Sign up"))));
+  return wrap;
+}
+
+function shell() {
+  const tabs = [["live", "📺", "Live"], ["table", "🏆", "Table"], ["fix", "📅", "Fixtures"], ["bets", "🎲", "Bets"], ["chat", "💬", "Chat"], ["hub", "⚙️", "More"]];
+  const live = S.matches.filter(m => m.status === "live").length;
+  const body = tab === "live" ? liveView() : tab === "table" ? tableView() : tab === "fix" ? fixturesView() : tab === "bets" ? betsView() : tab === "chat" ? chatView() : hubView();
+  return h("div", { class: "shell" },
+    h("header", { class: "top" }, h("div", { class: "logo" }, "⚽"), h("h1", {}, "League Hub"),
+      online > 0 ? h("span", { class: "chip on" }, "● " + online + " online") : null,
+      live ? h("span", { class: "chip", style: "color:var(--red)" }, live + " live") : null,
+      h("span", { class: "chip" }, S.me || "Guest")),
+    body,
+    h("nav", { class: "tabs" }, h("div", { class: "in" }, tabs.map(([k, i, t]) => h("button", { class: tab === k ? "a" : "", onclick: () => { tab = k; render(); window.scrollTo(0, 0); } }, h("span", { class: "i" }, i), t)))));
+}
+
+function showFatal(e) {
+  try {
+    document.getElementById("app").replaceChildren(h("div", { class: "auth" }, h("div", { class: "card" }, h("h2", {}, "Something went wrong"),
+      h("p", { class: "mut" }, "The page hit an unexpected error. Reload to carry on, or reset the data saved on this device if it keeps happening."),
+      h("div", { class: "row", style: "margin-top:12px" }, h("button", { class: "btn grow", onclick: () => location.reload() }, "Reload"),
+        h("button", { class: "btn sec grow", onclick: () => { try { localStorage.removeItem(KEY); } catch (x) {} location.reload(); } }, "Reset saved data")))));
+  } catch (x) {}
+}
+function render() { try { renderInner(); } catch (e) { console.error(e); showFatal(e); } }
+function renderInner() {
+  const keep = {}; document.querySelectorAll("[data-keep]").forEach(e => keep[e.dataset.keep] = e.value);
+  const ae = document.activeElement, af = ae && ae.dataset ? ae.dataset.keep : null;
+  document.getElementById("app").replaceChildren(S.me || S.guest ? shell() : authView());
+  document.querySelectorAll("[data-keep]").forEach(e => {
+    const k = e.dataset.keep;
+    if (keep[k] != null && keep[k] !== "") e.value = keep[k];
+    if (af && k === af) e.focus();
+  });
+  const cl = document.getElementById("chatlog"); if (cl) cl.scrollTop = cl.scrollHeight;
+}
+
+/* clock ticker: only updates clock text so inputs keep focus */
+setInterval(() => { try { tick(); } catch (e) { console.error(e); } }, 1000);
+function tick() {
+  tickKo();
+  S.matches.forEach(m => {
+    if (m.status === "live") {
+      document.querySelectorAll('[data-clock="' + m.id + '"]').forEach(el => el.textContent = mmss(curMin(m)) + "'");
+      if (m.clock && m.clock.running && curMin(m) >= 90 && S.me) { pauseMatch(m); notify("⏱ 90' reached — tap Full time to end " + m.home + " vs " + m.away); commit(); }
+    }
+  });
+}
+
+(async () => {
+  const r = await api("/api/me");
+  if (r.data && r.data.me) { S.me = r.data.me; render(); initSync(); } else render();
+})();
+window.addEventListener("error", e => { try { console.error(e.error || e.message); } catch (x) {} });
+window.addEventListener("unhandledrejection", e => { try { console.error(e.reason); } catch (x) {} });
+</script>
+</body>
+</html>

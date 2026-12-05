@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: efootball-league-hub
+    runtime: node
+    plan: starter            # a persistent disk needs a paid plan; see README
+    buildCommand: "true"
+    startCommand: node server.js
+    healthCheckPath: /health
+    disk:
+      name: league-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: DATA_DIR
+        value: /var/data
+      - key: TZ
+        value: Africa/Accra
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: RESEND_API_KEY
+        sync: false
+      - key: FROM_EMAIL
+        sync: false
