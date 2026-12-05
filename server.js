@@ -292,6 +292,11 @@ async function api(req, res, url) {
     if (db.users.some(x => x !== u && x.name.toLowerCase() === name.toLowerCase())) return json(res, 409, { error: "That gamer name is taken." });
     if (!u) { u = { id: uid(), created: Date.now(), verified: false }; db.users.push(u); }
     u.name = name; u.email = ck.email; u.salt = crypto.randomBytes(16).toString("hex"); u.hash = await scrypt(pw, u.salt);
+    if (process.env.OPEN_SIGNUP === "1") {
+      u.verified = true; u.code = null; save(); addPlayer(u.name);
+      setCookie(req, res, makeToken(u.id), 30 * 86400);
+      return json(res, 200, { ok: true, me: u.name });
+    }
     if (!(await sendCode(u))) return json(res, 502, { error: "We couldn't send the verification email. Check that the address is right and try again." });
     return json(res, 200, { ok: true, needsVerify: true, email: u.email });
   }
@@ -324,7 +329,7 @@ async function api(req, res, url) {
     if (!ok) { addFail("ip:" + ip); addFail("acct:" + id); return json(res, 401, { error: "Wrong email/name or password." }); }
     if (!u.verified) { sendCode(u); return json(res, 403, { needsVerify: true, email: u.email, error: "Please verify your email first. We sent a new code." }); }
     setCookie(req, res, makeToken(u.id), 30 * 86400);
-    sendSigninAlert(u, req);
+    if (process.env.OPEN_SIGNUP !== "1") sendSigninAlert(u, req);
     return json(res, 200, { ok: true, me: u.name });
   }
   return json(res, 404, { error: "Not found" });

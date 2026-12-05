@@ -441,6 +441,7 @@ function authView() {
       if (pass.value.length < 8) return fail("Password needs 8+ characters.");
       const r = await api("/api/signup", { name: name.value.trim(), email: ck.email, password: pass.value });
       if (r.status !== 200) return fail(r.data.error || "Sign-up failed.");
+      if (r.data.me) return enter(r.data.me);
       pendingEmail = r.data.email; authMode = "verify"; authInfo = "We emailed a 6-digit code to " + pendingEmail + ". Enter it below (it expires in 10 minutes)."; busy = false; render();
     } else if (mode === "verify") {
       const r = await api("/api/verify", { email: pendingEmail, code: code.value.trim() });
