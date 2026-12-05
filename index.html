@@ -31,6 +31,7 @@ textarea{min-height:90px;resize:vertical}
 label.l{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
 .mut{color:var(--mut);font-size:13px}
 .err{color:var(--red);font-size:13px;margin-top:8px}
+.adbar{position:fixed;left:10px;right:10px;bottom:calc(68px + env(safe-area-inset-bottom));z-index:5;max-width:700px;margin:0 auto;display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#1c3b27,#2a2a10);border:1px solid #3a7a52;color:var(--txt);padding:10px 12px;border-radius:14px;font-size:13px;font-weight:600;box-shadow:0 8px 24px #000a;animation:in .3s}.adbar span{flex:1}.adbar button{background:none;border:0;color:var(--mut);font-size:18px;padding:2px 6px;cursor:pointer}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#0d1a14ee;backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center}
 nav.tabs .in{display:flex;width:100%;max-width:720px;gap:4px}
 nav.tabs button{flex:1;background:none;border:0;border-radius:12px;padding:8px 2px;color:var(--mut);font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -143,7 +144,7 @@ function addPlayerLocal(s, name) {
   assignDiv(s, name); s.players.push(name); roundRobin(s); return true;
 }
 function normalize(s) {
-  s.div = s.div || {}; s.bets = s.bets || []; s.stream = s.stream || ""; s.season = s.season || 1; s.cups = s.cups || {}; s.history = s.history || []; s.admin = s.admin || "";
+  s.div = s.div || {}; s.bets = s.bets || []; s.stream = s.stream || ""; if (typeof s.banner !== "string") s.banner = ""; s.season = s.season || 1; s.cups = s.cups || {}; s.history = s.history || []; s.admin = s.admin || "";
   s.matches.forEach(m => { m.comp = m.comp || "FR"; m.season = m.season || 1; });
   s.players.forEach(p => { if (!s.div[p]) assignDiv(s, p); });
 }
@@ -291,7 +292,7 @@ function fixState(s) {
   const c = s.cups && typeof s.cups === "object" && !Array.isArray(s.cups) ? s.cups : {}; s.cups = {};
   ["UCL", "COPA"].forEach(k => { if (Array.isArray(c[k])) s.cups[k] = c[k].filter(x => typeof x === "string"); });
   s.history = arr(s.history).filter(x => x && typeof x === "object" && x.champions && typeof x.champions === "object").slice(0, 20);
-  s.stream = typeof s.stream === "string" ? s.stream : ""; s.admin = typeof s.admin === "string" ? s.admin : "";
+  s.stream = typeof s.stream === "string" ? s.stream : ""; s.banner = typeof s.banner === "string" ? s.banner.slice(0, 140) : ""; s.admin = typeof s.admin === "string" ? s.admin : "";
   return s;
 }
 function load() {
@@ -374,8 +375,8 @@ function announceNew() {
 }
 
 /* ---------- live sync (server) ---------- */
-let online = 0, postT = null;
-function snapshot() { return { players: S.players, div: S.div, stream: S.stream, season: S.season, cups: S.cups, history: S.history, matches: S.matches, chat: S.chat.slice(-60), notifs: S.notifs.slice(0, 20) }; }
+let online = 0, postT = null, bannerHidden = "";
+function snapshot() { return { players: S.players, div: S.div, stream: S.stream, banner: S.banner, season: S.season, cups: S.cups, history: S.history, matches: S.matches, chat: S.chat.slice(-60), notifs: S.notifs.slice(0, 20) }; }
 function broadcast() {
   if (!S.me) return;
   clearTimeout(postT);
@@ -389,7 +390,7 @@ function receive(r) {
   fixState(r);
   online = r.online || 0;
   if (Array.isArray(r.bets)) S.bets = r.bets;
-  if (!postT) { S.players = r.players.map(String); S.matches = r.matches; S.div = r.div || {}; S.season = r.season || 1; S.cups = r.cups || {}; S.history = r.history || []; S.admin = r.admin || ""; S.stream = r.stream || ""; normalize(S); }
+  if (!postT) { S.players = r.players.map(String); S.matches = r.matches; S.div = r.div || {}; S.season = r.season || 1; S.cups = r.cups || {}; S.history = r.history || []; S.admin = r.admin || ""; S.stream = r.stream || ""; S.banner = typeof r.banner === "string" ? r.banner : ""; normalize(S); }
   S.chat = Array.isArray(r.chat) ? r.chat : S.chat;
   S.notifs = Array.isArray(r.notifs) ? r.notifs : S.notifs;
   save(); announceNew(); render();
@@ -740,6 +741,13 @@ function hubView() {
     h("p", {}, "eFootball does not offer a public live-score feed, so this site can't read goals straight from the game. Here is how to keep it live:"),
     h("p", { class: "mut", style: "margin-top:8px" }, "1. Play in eFootball as normal.  2. The match organiser taps Goal here the moment someone scores, and everyone watching gets the alert.  3. Paste your Twitch or YouTube stream link on the Live tab so people can watch too.")));
 
+  if (isAdmin()) {
+    const bin = h("input", { "data-keep": "banner", maxlength: "140", placeholder: "Message shown to everyone at the bottom", value: S.banner || "" });
+    wrap.append(h("div", { class: "card" }, h("h2", {}, "Floating message (organiser)"), bin,
+      h("div", { class: "row", style: "margin-top:10px" },
+        h("button", { class: "btn sm", onclick: () => { S.banner = bin.value.trim().slice(0, 140); bannerHidden = ""; toast(S.banner ? "Message updated" : "Message removed"); commit(); } }, "Save"),
+        S.banner ? h("button", { class: "btn sec sm", onclick: () => { S.banner = ""; commit(); } }, "Remove") : null)));
+  }
   wrap.append(h("div", { class: "card" }, h("h2", {}, "Account"),
     h("p", { class: "mut" }, S.me ? "Signed in as " + S.me : "Guest"),
     h("div", { style: "margin-top:10px" }, h("button", { class: "btn sec", onclick: async () => { if (S.me) await api("/api/logout", {}); S.me = null; S.guest = false; authMode = "in"; render(); } }, S.me ? "Sign out" : "Sign in / Sign up"))));
@@ -756,6 +764,7 @@ function shell() {
       live ? h("span", { class: "chip", style: "color:var(--red)" }, live + " live") : null,
       h("span", { class: "chip" }, S.me || "Guest")),
     body,
+    (S.banner && bannerHidden !== S.banner) ? h("div", { class: "adbar" }, h("span", {}, S.banner), h("button", { "aria-label": "Close", onclick: () => { bannerHidden = S.banner; render(); } }, "✕")) : null,
     h("nav", { class: "tabs" }, h("div", { class: "in" }, tabs.map(([k, i, t]) => h("button", { class: tab === k ? "a" : "", onclick: () => { tab = k; render(); window.scrollTo(0, 0); } }, h("span", { class: "i" }, i), t)))));
 }
 

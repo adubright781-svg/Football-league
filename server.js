@@ -24,17 +24,61 @@ let db = { users: [], state: { players: [], div: {}, season: 1, cups: {}, histor
 try { db = Object.assign(db, JSON.parse(fs.readFileSync(DB_FILE, "utf8"))); } catch (e) {}
 if (!Array.isArray(db.users)) db.users = [];
 if (!db.state || typeof db.state !== "object") db.state = { players: [], div: {}, season: 1, cups: {}, history: [], bets: [], matches: [], chat: [], notifs: [] };
-(function normalise() {
+function normalise() {
   const st = db.state; st.players = st.players || []; st.matches = st.matches || []; st.chat = st.chat || []; st.notifs = st.notifs || [];
-  st.bets = st.bets || []; st.div = st.div || {}; st.stream = st.stream || ""; st.season = st.season || 1; st.cups = st.cups || {}; st.history = st.history || [];
+  st.bets = st.bets || []; st.div = st.div || {}; st.stream = st.stream || ""; if (typeof st.banner !== "string") st.banner = "🔥 Welcome to the eFootball League! Play your matches, win the table and climb the leagues."; st.season = st.season || 1; st.cups = st.cups || {}; st.history = st.history || [];
   st.matches.forEach(m => { m.comp = m.comp || "FR"; m.season = m.season || 1; });
   const cnt = {}; st.players.forEach(p => { if (st.div[p]) cnt[st.div[p]] = (cnt[st.div[p]] || 0) + 1; });
   st.players.forEach(p => { if (!st.div[p]) { let d = 1; while ((cnt[d] || 0) >= LEAGUE_SIZE) d++; st.div[p] = d; cnt[d] = (cnt[d] || 0) + 1; } });
-})();
-let saveT = null;
+}
+normalise();
+/* optional shared store: set REDIS_URL (e.g. a Render Key Value instance) so data survives restarts without a disk */
+const REDIS_URL = process.env.REDIS_URL || "";
+function redisCmd(args) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(REDIS_URL), net = require("net"), tls = require("tls");
+    const sock = (u.protocol === "rediss:" ? tls : net).connect({ host: u.hostname, port: +u.port || 6379, servername: u.hostname });
+    const enc = a => Buffer.concat([Buffer.from("*" + a.length + "\r\n")].concat(a.map(x => { const b = Buffer.from(String(x)); return Buffer.concat([Buffer.from("$" + b.length + "\r\n"), b, Buffer.from("\r\n")]); })));
+    const cmds = []; if (u.password) cmds.push(u.username ? ["AUTH", decodeURIComponent(u.username), decodeURIComponent(u.password)] : ["AUTH", decodeURIComponent(u.password)]);
+    cmds.push(args); let buf = Buffer.alloc(0), got = 0, last = null, done = false;
+    const finish = (err, v) => { if (done) return; done = true; clearTimeout(t); sock.destroy(); err ? reject(err) : resolve(v); };
+    const t = setTimeout(() => finish(new Error("redis timeout")), 10000);
+    // parse one reply from buf; returns [value, rest] or null if incomplete
+    function parse(b) {
+      const i = b.indexOf("\r\n"); if (i < 0) return null;
+      const t0 = String.fromCharCode(b[0]), line = b.slice(1, i).toString();
+      if (t0 === "+" || t0 === ":") return [line, b.slice(i + 2)];
+      if (t0 === "-") return [new Error(line), b.slice(i + 2)];
+      if (t0 === "$") { const n = +line; if (n < 0) return [null, b.slice(i + 2)]; if (b.length < i + 2 + n + 2) return null; return [b.slice(i + 2, i + 2 + n).toString("utf8"), b.slice(i + 2 + n + 2)]; }
+      return [new Error("bad redis reply"), b.slice(i + 2)];
+    }
+    sock.on("error", e => finish(e));
+    sock.on("connect", () => { for (const c of cmds) sock.write(enc(c)); });
+    sock.on("data", d => {
+      buf = Buffer.concat([buf, d]);
+      for (;;) { const r = parse(buf); if (!r) break; buf = r[1]; got++; last = r[0]; if (last instanceof Error) return finish(last); if (got === cmds.length) return finish(null, last); }
+    });
+  });
+}
+let saveT = null, remoteBusy = false, remoteDirty = false;
+async function pushRemote() {
+  if (!REDIS_URL) return;
+  if (remoteBusy) { remoteDirty = true; return; }
+  remoteBusy = true;
+  try { await redisCmd(["SET", "efl:db", JSON.stringify(db)]); } catch (e) { console.error("remote save failed", e.message); }
+  remoteBusy = false; if (remoteDirty) { remoteDirty = false; pushRemote(); }
+}
+async function loadRemote() {
+  if (!REDIS_URL) return;
+  try {
+    const v = await redisCmd(["GET", "efl:db"]);
+    if (v) { const j = JSON.parse(v); if (j && typeof j === "object") { db.users = Array.isArray(j.users) ? j.users : []; if (j.state && typeof j.state === "object") { Object.keys(db.state).forEach(k => delete db.state[k]); Object.assign(db.state, j.state); } normalise(); console.log("Loaded data from shared store: " + db.users.length + " users"); } }
+    else console.log("Shared store is empty, starting fresh.");
+  } catch (e) { console.error("remote load failed", e.message); }
+}
 function save() {
   clearTimeout(saveT);
-  saveT = setTimeout(() => { try { fs.writeFileSync(DB_FILE + ".tmp", JSON.stringify(db)); fs.renameSync(DB_FILE + ".tmp", DB_FILE); } catch (e) { console.error("save failed", e.message); } }, 200);
+  saveT = setTimeout(() => { try { fs.writeFileSync(DB_FILE + ".tmp", JSON.stringify(db)); fs.renameSync(DB_FILE + ".tmp", DB_FILE); } catch (e) { console.error("save failed", e.message); } pushRemote(); }, 200);
 }
 
 /* ---------- helpers ---------- */
@@ -201,6 +245,7 @@ function mergeFromClient(me, isAdmin, s) {
   if (isAdmin) {
     (Array.isArray(s.players) ? s.players : []).slice(0, 400).forEach(p => { p = clean(p, 24).trim(); if (p.length >= 2 && !st.players.some(x => x.toLowerCase() === p.toLowerCase())) { assignDiv(p); st.players.push(p); } });
     if (s.div && typeof s.div === "object") Object.keys(s.div).forEach(k => { if (st.players.includes(k)) { const d = Math.floor(Number(s.div[k])); if (d >= 1 && d <= 50) st.div[k] = d; } });
+    if (typeof s.banner === "string") st.banner = clean(s.banner, 140).trim();
     if (typeof s.stream === "string") st.stream = /^https:\/\//i.test(s.stream) ? clean(s.stream, 300) : "";
     if (Number.isInteger(s.season) && s.season >= 1 && s.season <= 999) st.season = s.season;
     if (s.cups && typeof s.cups === "object") { const c = {}; ["UCL", "COPA"].forEach(k => { if (Array.isArray(s.cups[k])) c[k] = s.cups[k].filter(n => st.players.includes(n)).slice(0, 400); }); st.cups = c; }
@@ -346,8 +391,8 @@ const server = http.createServer((req, res) => {
 });
 process.on("uncaughtException", e => console.error("uncaught:", e && e.stack || e));
 process.on("unhandledRejection", e => console.error("unhandled:", e && e.stack || e));
-function flush() { try { fs.writeFileSync(DB_FILE + ".tmp", JSON.stringify(db)); fs.renameSync(DB_FILE + ".tmp", DB_FILE); } catch (e) {} }
+function flush() { try { fs.writeFileSync(DB_FILE + ".tmp", JSON.stringify(db)); fs.renameSync(DB_FILE + ".tmp", DB_FILE); } catch (e) {} pushRemote(); }
 if (require.main === module) { process.on("SIGTERM", () => { flush(); process.exit(0); }); process.on("SIGINT", () => { flush(); process.exit(0); }); }
 server.on("error", e => { console.error("Server failed to start:", e.message); process.exit(1); });
-if (require.main === module) server.listen(PORT, () => { scheduleMatches(Date.now() + 30 * 60000); save(); console.log(SITE + " running on port " + PORT); });
+if (require.main === module) loadRemote().then(() => server.listen(PORT, () => { scheduleMatches(Date.now() + 30 * 60000); save(); console.log(SITE + " running on port " + PORT); }));
 module.exports = { server, db, oddsFor };
