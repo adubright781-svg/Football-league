@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>eFootball League Hub</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0b1411">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="League Hub">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 :root{--bg:#0b1411;--card:#13211b;--card2:#192b23;--line:#25392f;--txt:#eaf4ee;--mut:#8fa89a;--acc:#2fd26f;--acc2:#ffd23f;--red:#ff5a5f;--r:16px}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -748,6 +755,9 @@ function hubView() {
         h("button", { class: "btn sm", onclick: () => { S.banner = bin.value.trim().slice(0, 140); bannerHidden = ""; toast(S.banner ? "Message updated" : "Message removed"); commit(); } }, "Save"),
         S.banner ? h("button", { class: "btn sec sm", onclick: () => { S.banner = ""; commit(); } }, "Remove") : null)));
   }
+  if (!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) && !navigator.standalone)
+    wrap.append(h("div", { class: "card" }, h("h2", {}, "Install as an app"),
+      h("p", { class: "mut" }, "iPhone: open this site in Safari, tap the Share button, then Add to Home Screen. Android: open the browser menu, then Install app or Add to Home screen.")));
   wrap.append(h("div", { class: "card" }, h("h2", {}, "Account"),
     h("p", { class: "mut" }, S.me ? "Signed in as " + S.me : "Guest"),
     h("div", { style: "margin-top:10px" }, h("button", { class: "btn sec", onclick: async () => { if (S.me) await api("/api/logout", {}); S.me = null; S.guest = false; authMode = "in"; render(); } }, S.me ? "Sign out" : "Sign in / Sign up"))));
@@ -805,6 +815,7 @@ function tick() {
   const r = await api("/api/me");
   if (r.data && r.data.me) { S.me = r.data.me; render(); initSync(); } else render();
 })();
+try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {}); } catch (e) {}
 window.addEventListener("error", e => { try { console.error(e.error || e.message); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { try { console.error(e.reason); } catch (x) {} });
 </script>
