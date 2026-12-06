@@ -168,6 +168,7 @@ function roundRobin() {
   const st = db.state;
   [...new Set(st.players.map(p => st.div[p]))].forEach(d => {
     const list = members(d), comp = "L" + d;
+    if (list.length < LEAGUE_SIZE) return; // a league only starts once it has all its players
     for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++)
       if (!st.matches.some(x => x.comp === comp && x.season === st.season && ((x.home === list[i] && x.away === list[j]) || (x.home === list[j] && x.away === list[i])))) st.matches.push(newMatch(list[i], list[j], comp, st.season));
   });
