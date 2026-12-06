@@ -560,7 +560,7 @@ function liveView() {
     m.status === "live" ? h("div", { class: "live" }, running ? "LIVE" : "PAUSED") : h("span", { class: "badge " + (m.status === "done" ? "d" : "") }, m.status === "done" ? "FULL TIME" : "NOT STARTED"),
     h("div", { class: "teams", style: "margin-top:8px" },
       h("div", { class: "tn" }, m.home), h("div", { class: "sc" }, m.hs + " – " + m.as), h("div", { class: "tn" }, m.away)),
-    h("div", { class: "clock", "data-clock": m.id }, mmss(curMin(m)) + "'"), m.status === "upcoming" && m.ko ? h("div", { class: "mut", style: "margin-top:6px" }, "Kick-off: " + fmtKo(m.ko)) : null));
+    h("div", { class: "clock", "data-clock": m.id }, m.status === "done" ? "FT" : m.status === "upcoming" ? "–" : mmss(curMin(m)) + "'"), m.status === "upcoming" && m.ko ? h("div", { class: "mut", style: "margin-top:6px" }, "Kick-off: " + fmtKo(m.ko)) : null));
 
   if (can && m.status !== "done") {
     const scorer = h("input", { "data-keep": "scorer", placeholder: "Scorer name (optional)" });

@@ -410,5 +410,16 @@ process.on("unhandledRejection", e => console.error("unhandled:", e && e.stack |
 function flush() { try { fs.writeFileSync(DB_FILE + ".tmp", JSON.stringify(db)); fs.renameSync(DB_FILE + ".tmp", DB_FILE); } catch (e) {} pushRemote(); }
 if (require.main === module) { process.on("SIGTERM", () => { flush(); process.exit(0); }); process.on("SIGINT", () => { flush(); process.exit(0); }); }
 server.on("error", e => { console.error("Server failed to start:", e.message); process.exit(1); });
-if (require.main === module) loadRemote().then(() => server.listen(PORT, () => { scheduleMatches(Date.now() + 30 * 60000); save(); console.log(SITE + " running on port " + PORT); }));
+/* a league that hasn't reached its full number of players hasn't started: clear any matches (and bets on them) created before that rule */
+function dropUnstartedLeagues() {
+  const st = db.state, bad = new Set();
+  st.players.forEach(p => { const d = st.div[p]; if (d && members(d).length < LEAGUE_SIZE) bad.add("L" + d); });
+  const gone = new Set(st.matches.filter(m => /^L\d+$/.test(m.comp) && bad.has(m.comp) && m.season === st.season).map(m => m.id));
+  if (!gone.size) return;
+  st.matches = st.matches.filter(m => !gone.has(m.id));
+  st.bets = (st.bets || []).filter(b => b.kind === "refill" || !gone.has(b.matchId));
+  console.log("Cleared " + gone.size + " matches from leagues that have not started yet");
+  save();
+}
+if (require.main === module) loadRemote().then(() => { dropUnstartedLeagues(); return server.listen(PORT, () => { scheduleMatches(Date.now() + 30 * 60000); save(); console.log(SITE + " running on port " + PORT); }); });
 module.exports = { server, db, oddsFor };
